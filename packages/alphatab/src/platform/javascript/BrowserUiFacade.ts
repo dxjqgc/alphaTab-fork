@@ -523,13 +523,24 @@ export class BrowserUiFacade implements IUiFacade<unknown> {
 
     /**
      * Creates the default CSS styles used across all alphaTab instances.
+     *
+     * The element is created in and attached to `root`, which is the document the
+     * API's container lives in — this is not necessarily the document of the realm
+     * the script runs in. A print window opened by the opener and driven from there
+     * (the container belongs to the popup, `document` is the opener) is exactly that
+     * case: with the global `document` the popup never received
+     * `.at-surface * { overflow: visible }`, so every partial's `<svg>` kept the UA
+     * default `overflow: hidden` and the score title — which alphaTab deliberately
+     * lets stick out of its partial's top edge (CJK glyphs reach ~0.17em above the
+     * `hanging` baseline Chrome derives for fonts without a BASE table) — came out
+     * of the PDF with its top shaved off.
      * @target web
      * @internal
      */
     public static createSharedStyleElement(root: Document) {
-        let styleElement: HTMLStyleElement = root.getElementById('alphaTabStyle') as HTMLStyleElement;
+        let styleElement: HTMLStyleElement = root.getElementById('alphaTabStyleShared') as HTMLStyleElement;
         if (!styleElement) {
-            styleElement = document.createElement('style');
+            styleElement = root.createElement('style');
             styleElement.id = 'alphaTabStyleShared';
             const css: string = `
                 .at-surface * {
@@ -552,7 +563,7 @@ export class BrowserUiFacade implements IUiFacade<unknown> {
                 }`;
 
             styleElement.innerHTML = css;
-            document.getElementsByTagName('head').item(0)!.appendChild(styleElement);
+            root.getElementsByTagName('head').item(0)!.appendChild(styleElement);
         }
     }
 
